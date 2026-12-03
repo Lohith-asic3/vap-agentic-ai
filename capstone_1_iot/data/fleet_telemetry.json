@@ -2,5 +2,17 @@
   {"node_id": "NODE-01", "bus_v": 24.1, "vds_peak_v": 48.0, "temp_c": 46.2, "status": "ok"},
   {"node_id": "NODE-02", "bus_v": 24.4, "vds_peak_v": 108.5, "temp_c": 94.8, "status": "critical_overvoltage"},
   {"node_id": "NODE-03", "bus_v": 23.9, "vds_peak_v": 52.3, "temp_c": 49.0, "status": "ok"},
-  {"node_id": "NODE-04", "bus_v": 11.2, "vds_peak_v": 31.0, "temp_c": 79.5, "status": "brownout_warning"}
+  {"node_id": "NODE-04", "bus_v": 11.2, "vds_peak_v": 31.0, "temp_c": 79.5, "status": "brownout_warning"},
+  {"node_id": "NODE-05", "bus_v": 24.0, "vds_peak_v": 55.4, "temp_c": 51.3, "status": "ok"},
+  {"node_id": "NODE-06", "bus_v": 24.3, "vds_peak_v": 114.2, "temp_c": 74.1, "status": "inductive_ringing"},
+  {"node_id": "NODE-07", "bus_v": 23.7, "vds_peak_v": 78.6, "temp_c": 98.4, "status": "thermal_runaway"},
+  {"node_id": "NODE-08", "bus_v": 24.2, "vds_peak_v": 61.0, "temp_c": 58.9, "status": "ok"},
+  {"node_id": "NODE-09", "bus_v": 15.4, "vds_peak_v": 42.1, "temp_c": 67.0, "status": "transient_brownout"},
+  {"node_id": "NODE-10", "bus_v": 16.8, "vds_peak_v": 121.0, "temp_c": 103.5, "status": "critical_multi_fault"},
+  {"node_id": "NODE-11", "bus_v": 24.0, "vds_peak_v": 64.5, "temp_c": 62.0, "status": "ok"},
+  {"node_id": "NODE-12", "bus_v": 18.0, "vds_peak_v": 100.0, "temp_c": 85.0, "status": "boundary_nominal"},
+  {"node_id": "NODE-13", "bus_v": 24.5, "vds_peak_v": 71.2, "temp_c": 81.2, "status": "elevated_heat"},
+  {"node_id": "NODE-14", "bus_v": 24.0, "vds_peak_v": "NaN", "temp_c": 52.0, "status": "sensor_drop"},
+  {"node_id": "NODE-15", "bus_v": 24.1, "vds_peak_v": 58.0, "temp_c": "Inf", "status": "adc_overflow"},
+  {"bus_v": 24.0, "vds_peak_v": 49.0, "temp_c": 47.0, "status": "missing_id"}
 ]

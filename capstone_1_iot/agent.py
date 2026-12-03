@@ -28,6 +28,7 @@ def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
     if not key or key == "gsk_replace_with_your_real_key":
         raise RuntimeError("Missing GROQ_API_KEY; use --mock-llm offline.")
     model = os.environ.get("GROQ_MODEL", DEFAULT_GROQ_MODEL).strip() or DEFAULT_GROQ_MODEL
+    tool_names = "|".join(list(TOOL_REGISTRY.keys()) + ["FINAL_ANSWER"])
     payload = {
         "model": model,
         "messages": [
@@ -36,8 +37,10 @@ def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
                 "content": (
                     "Output ONLY a single raw JSON object starting with '{' and ending with '}'. "
                     "Never write text outside JSON. "
-                    'Schema: {"thought": "...", "tool": "list_dir|read_telemetry|query_specs|write_report|FINAL_ANSWER", "args": {...}}. '
-                    "Tools: list_dir(directory), read_telemetry(filepath), query_specs(query_text), write_report(filepath, content), FINAL_ANSWER(). "
+                    f'Schema: {{"thought": "...", "tool": "{tool_names}", "args": {{...}}}}. '
+                    "Tools: list_dir(directory), read_telemetry(filepath), query_specs(query_text), "
+                    "compute_mosfet_power_loss(id_a, rds_ohm, ta_c, r_theta_ja), "
+                    "rank_maintenance_priority(records), write_report(filepath, content), FINAL_ANSWER(). "
                     "Use relative workspace paths (e.g. 'data', 'out/iot_report.md') and keep report under 150 words."
                 ),
             },
@@ -70,7 +73,10 @@ def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
     resp.raise_for_status()
     raw = resp.json()["choices"][0]["message"]["content"].strip()
     start, end = raw.find("{"), raw.rfind("}")
-    return json.loads(raw[start : end + 1] if start != -1 and end > start else raw)
+    parsed = json.loads(raw[start : end + 1] if start != -1 and end > start else raw)
+    if not isinstance(parsed, dict) or "tool" not in parsed:
+        raise ValueError(f"Malformed LLM decision payload: {parsed!r}")
+    return parsed
 
 
 def _mock_decide(step: int, trace: list[dict], precedents: list[dict], telemetry_rel: str) -> dict:
@@ -89,19 +95,27 @@ def _mock_decide(step: int, trace: list[dict], precedents: list[dict], telemetry
             target = telemetry_rel if (telemetry_rel != "data/fleet_telemetry.json") else f"data/{entries[0]}" if entries else telemetry_rel
             return {"thought": f"Inspect discovered file {target}.", "tool": "read_telemetry", "args": {"filepath": target}}
 
-    # Query domain spec and write clean Markdown report
     telemetry_step = next((r["observation"] for r in reversed(trace) if r["tool"] == "read_telemetry" and r["observation"].get("ok")), {})
     records = telemetry_step.get("records", [])
     quarantined = telemetry_step.get("quarantined", [])
-    if step <= (2 if warm else 4) and not any(r["tool"] == "query_specs" for r in trace):
-        return {"thought": "Check IRF540N Vds & thermal limits from Chroma specs.", "tool": "query_specs", "args": {"query_text": "MOSFET max Vds and enclosure temperature"}}
 
+    if not warm and not any(r["tool"] == "query_specs" for r in trace):
+        return {"thought": "Check IRF540N Vds, TVS clamp, and thermal derating limits from Chroma specs.", "tool": "query_specs", "args": {"query_text": "MOSFET max Vds and enclosure temperature"}}
+
+    if not any(r["tool"] == "rank_maintenance_priority" for r in trace):
+        return {"thought": "Classify valid motor nodes by maintenance severity.", "tool": "rank_maintenance_priority", "args": {"records": records}}
+
+    rank_step = next((r["observation"] for r in reversed(trace) if r["tool"] == "rank_maintenance_priority" and r["observation"].get("ok")), {})
+    critical = rank_step.get("critical_nodes", [])
+    warning = rank_step.get("warning_nodes", [])
     faults = [r["node_id"] for r in records if r.get("vds_peak_v", 0) > 100 or r.get("temp_c", 0) > 85 or r.get("bus_v", 24) < 18]
     report = (
         "# IoT Fleet Fault Diagnosis Report\n\n"
         f"- **Valid Nodes Analyzed**: {len(records)}\n"
         f"- **Quarantined Corrupt Rows**: {len(quarantined)}\n"
         f"- **Fault Nodes Detected**: {', '.join(faults) if faults else 'None'}\n"
+        f"- **CRITICAL Priority**: {', '.join(critical) if critical else 'None'}\n"
+        f"- **WARNING Priority**: {', '.join(warning) if warning else 'None'}\n"
     )
     return {"thought": "Generate final IoT diagnostic Markdown report.", "tool": "write_report", "args": {"filepath": "out/iot_report.md", "content": report}}
 
