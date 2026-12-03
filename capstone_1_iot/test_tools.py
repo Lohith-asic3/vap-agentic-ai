@@ -21,7 +21,17 @@ from capstone_1_iot.tools import (
 def test_iot_tools_handle_missing_corrupt_and_traversal(tmp_path: Path):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    (data_dir / "bad.json").write_text('[{"node_id": "N1", "bus_v": "NaN", "vds_peak_v": 50, "temp_c": 40}]', encoding="utf-8")
+    (data_dir / "bad.json").write_text(
+        json.dumps([
+            {"node_id": "N1", "bus_v": "NaN", "vds_peak_v": 50, "temp_c": 40},
+            {"node_id": "N2", "bus_v": 24.0, "vds_peak_v": "Inf", "temp_c": 40},
+            {"bus_v": 24.0, "vds_peak_v": 50, "temp_c": 40},
+            {"node_id": "N3", "bus_v": True, "vds_peak_v": 50, "temp_c": 40},
+        ]),
+        encoding="utf-8",
+    )
+    (data_dir / "broken.json").write_text("{not valid json", encoding="utf-8")
+    (data_dir / "obj.json").write_text('{"node_id": "N1"}', encoding="utf-8")
     miss = read_telemetry(tmp_path, "nope.json")
     assert miss["ok"] is False and "data/bad.json" in miss["hints"]
 
