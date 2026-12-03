@@ -17,7 +17,7 @@ def retrieve_context(
     question: str,
     db_dir: Path = DEFAULT_DB_DIR,
     top_k: int = 3,
-    max_distance: float = 1.65,
+    max_distance: float = 1.40,
     collection_name: str = "ece_knowledge",
 ) -> list[dict]:
     """Query ChromaDB and keep chunks within the max distance cap."""
